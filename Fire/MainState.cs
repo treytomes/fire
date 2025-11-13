@@ -3,16 +3,29 @@ using RetroTK.Services;
 using RetroTK.States;
 using OpenTK.Windowing.Common;
 using RetroTK;
+using OpenTK.Windowing.GraphicsLibraryFramework;
 
 namespace Fire.States;
 
+/// <remarks>
+/// Fire demo from the algorithm described here: https://lodev.org/cgtutor/fire.html
+// </remarks>
 class MainState : GameState
 {
 	#region Constants
 
+	private const int PALETTE_SIZE = 256;
+
 	#endregion
 
 	#region Fields
+
+	private readonly byte[,] _fire;
+	private readonly RadialColor[] _palette = new RadialColor[PALETTE_SIZE];
+	private readonly Random _random = new();
+
+	private float _factor0 = 32f;
+	private float _factor1 = 129f;
 
 	#endregion
 
@@ -26,6 +39,17 @@ class MainState : GameState
 	public MainState(IResourceManager resources, IRenderingContext rc)
 		: base(resources, rc)
 	{
+		_fire = new byte[rc.Height, rc.Width];
+		Array.Clear(_fire);
+
+		// Generate the palette.
+		for (var x = 0; x < PALETTE_SIZE; x++)
+		{
+			// Hue goes from 0 to 85: red to yellow.
+			// Saturation is always the maximum: 255.
+			// Lightness is 0..255 for x=0..128, and 255 for x=128..255.
+			_palette[x] = RadialColor.FromHSL((byte)(x / 3), 255, (byte)Math.Min(255, x * 2));
+		}
 	}
 
 	#endregion
@@ -71,7 +95,36 @@ class MainState : GameState
 	public override void Render(GameTime gameTime)
 	{
 		RC.Clear();
-		RC.SetPixel(new OpenTK.Mathematics.Vector2(100, 100), RadialColor.Red);
+
+		// Randomize the bottom row of the fire buffer.
+		for (var x = 0; x < RC.Width; x++)
+		{
+			_fire[RC.Height - 1, x] = (byte)(Math.Abs(32768 + _random.Next()) % 256);
+		}
+
+		// Do the fire calculations for every pixel, from top to bottom.
+		for (var y = 0; y < RC.Height - 1; y++)
+		{
+			for (var x = 0; x < RC.Width; x++)
+			{
+				var southWest = _fire[(y + 1) % RC.Height, (x - 1 + RC.Width) % RC.Width];
+				var south = _fire[(y + 1) % RC.Height, x % RC.Width];
+				var southEast = _fire[(y + 1) % RC.Height, (x + 1) % RC.Width];
+				var southSouth = _fire[(y + 2) % RC.Height, x % RC.Width];
+				_fire[y, x] = (byte)((southWest + south + southEast + southSouth) * _factor0 / _factor1);
+			}
+		}
+
+		//set the drawing buffer to the fire buffer, using the palette colors
+		for (var y = 0; y < RC.Height; y++)
+		{
+			for (var x = 0; x < RC.Width; x++)
+			{
+				var color = _palette[_fire[y, x]];
+				RC.SetPixel(new OpenTK.Mathematics.Vector2(x, y), color);
+			}
+		}
+
 		base.Render(gameTime);
 	}
 
@@ -101,6 +154,25 @@ class MainState : GameState
 	/// <returns>True if the event was handled; otherwise, false.</returns>
 	public override bool KeyUp(KeyboardKeyEventArgs e)
 	{
+		switch (e.Key)
+		{
+			case Keys.Left:
+				_factor0--;
+				Console.WriteLine($"_factor0: {_factor0}");
+				break;
+			case Keys.Right:
+				_factor0++;
+				Console.WriteLine($"_factor0: {_factor0}");
+				break;
+			case Keys.Up:
+				_factor1--;
+				Console.WriteLine($"_factor1: {_factor1}");
+				break;
+			case Keys.Down:
+				_factor1++;
+				Console.WriteLine($"_factor1: {_factor1}");
+				break;
+		}
 		return base.KeyUp(e);
 	}
 

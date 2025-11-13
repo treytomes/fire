@@ -91,10 +91,26 @@ public readonly struct RadialColor : IEquatable<RadialColor>
 	/// </summary>  
 	public static RadialColor FromColor(Color4 color)
 	{
-		byte r = (byte)Math.Min(5, Math.Round(color.R * 5));
-		byte g = (byte)Math.Min(5, Math.Round(color.G * 5));
-		byte b = (byte)Math.Min(5, Math.Round(color.B * 5));
+		var r = (byte)Math.Min(5, Math.Round(color.R * 5));
+		var g = (byte)Math.Min(5, Math.Round(color.G * 5));
+		var b = (byte)Math.Min(5, Math.Round(color.B * 5));
 		return new RadialColor(r, g, b);
+	}
+
+	/// <summary>  
+	/// Converts a standard Color to a RadialColor.  
+	/// </summary>  
+	public static RadialColor FromColor(Color color)
+	{
+		var r = (byte)Math.Min(5, Math.Round(color.Red / 255f * 5));
+		var g = (byte)Math.Min(5, Math.Round(color.Green / 255f * 5));
+		var b = (byte)Math.Min(5, Math.Round(color.Blue / 255f * 5));
+		return new RadialColor(r, g, b);
+	}
+
+	public static RadialColor FromHSL(float h, float s, float l)
+	{
+		return FromColor(Color.FromHSL(h, s, l));
 	}
 
 	/// <summary>  
