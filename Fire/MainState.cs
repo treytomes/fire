@@ -70,6 +70,8 @@ class MainState : GameState
 	/// <param name="gameTime">Timing values for the current frame.</param>
 	public override void Render(GameTime gameTime)
 	{
+		RC.Clear();
+		RC.SetPixel(new OpenTK.Mathematics.Vector2(100, 100), RadialColor.Red);
 		base.Render(gameTime);
 	}
 
