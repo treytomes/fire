@@ -7,14 +7,23 @@ using OpenTK.Windowing.GraphicsLibraryFramework;
 
 namespace Fire.States;
 
+
+/// <summary>
+/// Arrow keys can change the fire parameters.  Mouse wheel changes the pen size.  Left click to draw.
+/// 
+/// I had to slow the flame simulation way down in order for the drawing to be visible.
+/// It might look nicer to setup some kind of particle effect.
+/// </summary>
 /// <remarks>
 /// Fire demo from the algorithm described here: https://lodev.org/cgtutor/fire.html
-// </remarks>
+/// </remarks>
 class MainState : GameState
 {
 	#region Constants
 
 	private const int PALETTE_SIZE = 256;
+
+	private const int MS_PER_FLAME_UPDATE = 100;
 
 	#endregion
 
@@ -24,8 +33,13 @@ class MainState : GameState
 	private readonly RadialColor[] _palette = new RadialColor[PALETTE_SIZE];
 	private readonly Random _random = new();
 
+	private bool _isMouseDown = false;
+	private OpenTK.Mathematics.Vector2 _mousePosition = OpenTK.Mathematics.Vector2.Zero;
+
 	private float _factor0 = 32f;
 	private float _factor1 = 129f;
+	private int _penSize = 1;
+	private TimeSpan _flameUpdateTimer = TimeSpan.Zero;
 
 	#endregion
 
@@ -96,26 +110,7 @@ class MainState : GameState
 	{
 		RC.Clear();
 
-		// Randomize the bottom row of the fire buffer.
-		for (var x = 0; x < RC.Width; x++)
-		{
-			_fire[RC.Height - 1, x] = (byte)(Math.Abs(32768 + _random.Next()) % 256);
-		}
-
-		// Do the fire calculations for every pixel, from top to bottom.
-		for (var y = 0; y < RC.Height - 1; y++)
-		{
-			for (var x = 0; x < RC.Width; x++)
-			{
-				var southWest = _fire[(y + 1) % RC.Height, (x - 1 + RC.Width) % RC.Width];
-				var south = _fire[(y + 1) % RC.Height, x % RC.Width];
-				var southEast = _fire[(y + 1) % RC.Height, (x + 1) % RC.Width];
-				var southSouth = _fire[(y + 2) % RC.Height, x % RC.Width];
-				_fire[y, x] = (byte)((southWest + south + southEast + southSouth) * _factor0 / _factor1);
-			}
-		}
-
-		//set the drawing buffer to the fire buffer, using the palette colors
+		// Set the drawing buffer to the fire buffer, using the palette colors.
 		for (var y = 0; y < RC.Height; y++)
 		{
 			for (var x = 0; x < RC.Width; x++)
@@ -134,6 +129,34 @@ class MainState : GameState
 	/// <param name="gameTime">Timing values for the current frame.</param>
 	public override void Update(GameTime gameTime)
 	{
+		// Randomize the bottom row of the fire buffer.
+		for (var x = 0; x < RC.Width; x++)
+		{
+			_fire[RC.Height - 1, x] = (byte)(Math.Abs(32768 + _random.Next()) % 256);
+		}
+
+		SetEmber(_penSize);
+
+		_flameUpdateTimer += gameTime.ElapsedTime;
+		if (_flameUpdateTimer.TotalMilliseconds < MS_PER_FLAME_UPDATE)
+		{
+			return;
+		}
+		_flameUpdateTimer = TimeSpan.Zero;
+
+		// Do the fire calculations for every pixel, from top to bottom.
+		for (var y = 0; y < RC.Height - 1; y++)
+		{
+			for (var x = 0; x < RC.Width; x++)
+			{
+				var southWest = _fire[(y + 1) % RC.Height, (x - 1 + RC.Width) % RC.Width];
+				var south = _fire[(y + 1) % RC.Height, x % RC.Width];
+				var southEast = _fire[(y + 1) % RC.Height, (x + 1) % RC.Width];
+				var southSouth = _fire[(y + 2) % RC.Height, x % RC.Width];
+				_fire[y, x] = (byte)((southWest + south + southEast + southSouth) * _factor0 / _factor1);
+			}
+		}
+
 		base.Update(gameTime);
 	}
 
@@ -176,6 +199,16 @@ class MainState : GameState
 		return base.KeyUp(e);
 	}
 
+	public override bool MouseWheel(MouseWheelEventArgs e)
+	{
+		_penSize += (int)e.OffsetY;
+		if (_penSize < 1)
+		{
+			_penSize = 1;
+		}
+		return base.MouseWheel(e);
+	}
+
 	/// <summary>
 	/// Handles mouse move events.
 	/// </summary>
@@ -183,6 +216,7 @@ class MainState : GameState
 	/// <returns>True if the event was handled; otherwise, false.</returns>
 	public override bool MouseMove(MouseMoveEventArgs e)
 	{
+		_mousePosition = e.Position;
 		return base.MouseMove(e);
 	}
 
@@ -193,6 +227,11 @@ class MainState : GameState
 	/// <returns>True if the event was handled; otherwise, false.</returns>
 	public override bool MouseDown(MouseButtonEventArgs e)
 	{
+		if (e.Button == MouseButton.Left)
+		{
+			_isMouseDown = true;
+			return true;
+		}
 		return false;
 	}
 
@@ -203,6 +242,37 @@ class MainState : GameState
 	/// <returns>True if the event was handled; otherwise, false.</returns>
 	public override bool MouseUp(MouseButtonEventArgs e)
 	{
+		if (e.Button == MouseButton.Left)
+		{
+			_isMouseDown = false;
+			return true;
+		}
+		return false;
+	}
+
+	private bool SetEmber(int size)
+	{
+		if (_isMouseDown)
+		{
+			var sizeSq = size * size;
+			for (var dy = -size; dy <= size; dy++)
+			{
+				for (var dx = -size; dx <= size; dx++)
+				{
+					var x = _mousePosition.X + dx;
+					var y = _mousePosition.Y + dy;
+					if (0 <= x && x < RC.Width && 0 <= y && y < RC.Height)
+					{
+						if (dx * dx + dy * dy < sizeSq)
+						{
+							var color = (byte)(Math.Abs(32768 + _random.Next()) % 256);
+							_fire[(int)y, (int)x] = color;
+						}
+					}
+				}
+			}
+			return true;
+		}
 		return false;
 	}
 
