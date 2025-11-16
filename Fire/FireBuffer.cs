@@ -4,13 +4,69 @@ using RetroTK.Gfx;
 
 namespace Fire;
 
+// Note: I wanted to encapsulate the logic used to frame-limit the flame update.
+// It's reusable now.  Also a bit more verbose.
+public class EventTrigger
+{
+	#region Fields
+
+	private TimeSpan _eventTime;
+	private TimeSpan _elapsedTime = TimeSpan.Zero;
+
+	#endregion
+
+	#region Constructors
+
+	/// <param name="timeInMilliseconds">The number of milliseconds to wait before triggering.</param>
+	public EventTrigger(TimeSpan eventTime)
+	{
+		_eventTime = eventTime;
+	}
+
+	#endregion
+
+	#region Properties
+
+	public bool IsTriggered { get; private set; }
+
+	#endregion
+
+	#region Methods
+
+	public void Update(GameTime gameTime)
+	{
+		if (_eventTime == TimeSpan.Zero)
+		{
+			IsTriggered = true;
+			return;
+		}
+
+		if (IsTriggered)
+		{
+			return;
+		}
+
+		_elapsedTime += gameTime.ElapsedTime;
+		if (_elapsedTime > _eventTime)
+		{
+			IsTriggered = true;
+		}
+	}
+
+	public void Reset()
+	{
+		IsTriggered = false;
+		_elapsedTime = TimeSpan.Zero;
+	}
+
+	#endregion
+}
+
 class FireBuffer
 {
 	#region Constants
 
 	private const int PALETTE_SIZE = 256;
-
-	private const int MS_PER_FLAME_UPDATE = 100;
 
 	#endregion
 
@@ -21,14 +77,21 @@ class FireBuffer
 	private readonly Random _random = new();
 	private readonly byte[,] _data;
 	private readonly RadialColor[] _palette = new RadialColor[PALETTE_SIZE];
-	private TimeSpan _flameUpdateTimer = TimeSpan.Zero;
+	private readonly EventTrigger _flameUpdateTrigger;
 
 	#endregion
 
 	#region Constructors
 
-	public FireBuffer(int width, int height)
+	/// <summary>
+	/// 
+	/// </summary>
+	/// <param name="width"></param>
+	/// <param name="height"></param>
+	/// <param name="simulationSpeed">Measured in milliseconds between flame updates.</param>
+	public FireBuffer(int width, int height, TimeSpan simulationSpeed)
 	{
+		_flameUpdateTrigger = new(simulationSpeed);
 		_width = width;
 		_height = height;
 		_data = new byte[height, width];
@@ -73,16 +136,16 @@ class FireBuffer
 		// Randomize the bottom row of the fire buffer.
 		for (var x = 0; x < _width; x++)
 		{
-			_data[_height - 1, x] = (byte)(Math.Abs(32768 + _random.Next()) % 256);
+			_data[_height - 1, x] = (byte)(Math.Abs(32768 + _random.Next()) % _palette.Length);
 		}
 
 		// Note: Now that we're drawing with the particle fountain, we can simulate this at full speed.
-		// _flameUpdateTimer += gameTime.ElapsedTime;
-		// if (_flameUpdateTimer.TotalMilliseconds < MS_PER_FLAME_UPDATE)
-		// {
-		// 	return;
-		// }
-		// _flameUpdateTimer = TimeSpan.Zero;
+		_flameUpdateTrigger.Update(gameTime);
+		if (!_flameUpdateTrigger.IsTriggered)
+		{
+			return;
+		}
+		_flameUpdateTrigger.Reset();
 
 		// Do the fire calculations for every pixel, from top to bottom.
 		for (var y = 0; y < _height - 1; y++)
@@ -111,7 +174,7 @@ class FireBuffer
 				{
 					if (dx * dx + dy * dy < sizeSq)
 					{
-						var color = (byte)(Math.Abs(32768 + _random.Next()) % 256);
+						var color = (byte)(Math.Abs(32768 + _random.Next()) % _palette.Length);
 						_data[y, x] = color;
 					}
 				}

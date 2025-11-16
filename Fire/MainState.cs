@@ -43,7 +43,7 @@ class MainState : GameState
 	public MainState(IResourceManager resources, IRenderingContext rc)
 		: base(resources, rc)
 	{
-		_fire = new(rc.Width, rc.Height);
+		_fire = new(rc.Width, rc.Height, TimeSpan.FromMilliseconds(10));
 	}
 
 	#endregion
