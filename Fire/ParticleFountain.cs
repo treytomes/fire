@@ -18,7 +18,8 @@ class ParticleFountain
 	public ParticleFountain(Vector2 position, ParticleFountainProps props)
 	{
 		_props = props;
-		MoveTo(position);
+		Position = position;
+		_spawnTimer = TimeSpan.Zero;
 	}
 
 	#endregion
