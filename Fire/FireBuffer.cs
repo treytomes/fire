@@ -73,7 +73,7 @@ class FireBuffer
 	#region Fields
 
 	private readonly Random _random = new();
-	private readonly byte[,] _data;
+	private readonly float[,] _data;
 	private readonly RadialColor[] _palette = new RadialColor[PALETTE_SIZE];
 	private readonly EventTrigger _flameUpdateTrigger;
 
@@ -87,7 +87,7 @@ class FireBuffer
 		_flameUpdateTrigger = new(simulationSpeed);
 		Width = width;
 		Height = height;
-		_data = new byte[height, width];
+		_data = new float[height, width];
 		Array.Clear(_data);
 
 		// Generate the palette.
@@ -104,7 +104,7 @@ class FireBuffer
 
 	#region Properties
 
-	public byte this[int y, int x]
+	public float this[int y, int x]
 	{
 		get
 		{
@@ -132,7 +132,8 @@ class FireBuffer
 		{
 			for (var x = 0; x < rc.Width; x++)
 			{
-				var color = _palette[_data[y, x]];
+				var paletteIndex = (int)(_data[y, x] * _palette.Length);
+				var color = _palette[paletteIndex];
 				rc.SetPixel(new Vector2(x, y), color);
 			}
 		}
@@ -143,7 +144,7 @@ class FireBuffer
 		// Randomize the bottom row of the fire buffer.
 		for (var x = 0; x < Width; x++)
 		{
-			_data[Height - 1, x] = (byte)(Math.Abs(32768 + _random.Next()) % _palette.Length);
+			_data[Height - 1, x] = _random.NextSingle(); // (byte)(Math.Abs(32768 + _random.Next()) % _palette.Length);
 		}
 
 		// Note: Now that we're drawing with the particle fountain, we can simulate this at full speed.
@@ -163,7 +164,7 @@ class FireBuffer
 				var south = _data[(y + 1) % Height, x % Width];
 				var southEast = _data[(y + 1) % Height, (x + 1) % Width];
 				var southSouth = _data[(y + 2) % Height, x % Width];
-				_data[y, x] = (byte)((southWest + south + southEast + southSouth) * Factor0 / Factor1);
+				_data[y, x] = (southWest + south + southEast + southSouth) * Factor0 / Factor1;
 			}
 		}
 	}
@@ -197,7 +198,7 @@ class NoisyCircleFireBrush
 				{
 					if (dx * dx + dy * dy < sizeSq)
 					{
-						var color = (byte)(Math.Abs(32768 + Random.Shared.Next()) % 256);
+						var color = Random.Shared.NextSingle(); // (byte)(Math.Abs(32768 + Random.Shared.Next()) % 256);
 						buffer[y, x] = color;
 					}
 				}
