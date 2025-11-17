@@ -33,12 +33,13 @@ class MainState : GameState
 		Velocity = new Vector2(0, 2f),
 		Acceleration = new Vector2(0, 8f),
 		LifeSpan = TimeSpan.FromSeconds(5),
-		Scale = 1f,
+		Scale = 2f,
 		Brush = new BlobbyCircleFireBrush()
 		{
 			Flicker = 0.7f,
 			Blend = 0.3f,
-		}
+		},
+		Noise = 0.5f,
 	});
 
 	#endregion

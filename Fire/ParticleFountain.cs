@@ -89,7 +89,18 @@ class ParticleFountain
 	private void SpawnParticle()
 	{
 		var position = Position;
-		_particles.Add(new Particle(position, _props.Velocity, _props.Acceleration, _props.LifeSpan, _props.Scale, _props.Brush));
+
+		var velocity = _props.Velocity * (GetNoiseFactor() - 0.5f);
+		var acceleration = _props.Acceleration * (GetNoiseFactor() - 0.5f);
+		var lifeSpan = _props.LifeSpan * GetNoiseFactor();
+		var scale = _props.Scale * GetNoiseFactor();
+
+		_particles.Add(new Particle(position, velocity, acceleration, lifeSpan, scale, _props.Brush));
+	}
+
+	private float GetNoiseFactor()
+	{
+		return Random.Shared.NextSingle() * _props.Noise + (1.0f - _props.Noise);
 	}
 
 	#endregion

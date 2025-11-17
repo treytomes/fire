@@ -12,4 +12,5 @@ struct ParticleFountainProps
 	public TimeSpan LifeSpan { get; init; }
 	public float Scale { get; init; }
 	public IFireBrush Brush { get; init; }
+	public float Noise { get; init; }
 }
