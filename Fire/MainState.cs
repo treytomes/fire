@@ -5,6 +5,7 @@ using OpenTK.Windowing.Common;
 using RetroTK;
 using OpenTK.Windowing.GraphicsLibraryFramework;
 using OpenTK.Mathematics;
+using Fire.Brushes;
 
 namespace Fire;
 
@@ -28,7 +29,16 @@ class MainState : GameState
 	private int _penSize = 1;
 	private readonly ParticleFountain _fountain = new(Vector2.Zero, new()
 	{
-		SpawnRate = TimeSpan.FromMilliseconds(100)
+		SpawnRate = TimeSpan.FromMilliseconds(100),
+		Velocity = new Vector2(0, 2f),
+		Acceleration = new Vector2(0, 8f),
+		LifeSpan = TimeSpan.FromSeconds(5),
+		Scale = 1f,
+		Brush = new BlobbyCircleFireBrush()
+		{
+			Flicker = 0.7f,
+			Blend = 0.3f,
+		}
 	});
 
 	#endregion

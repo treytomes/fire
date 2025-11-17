@@ -1,4 +1,5 @@
 using Fire;
+using Fire.Brushes;
 using OpenTK.Mathematics;
 using RetroTK;
 
@@ -10,13 +11,14 @@ class Particle
 {
 	#region Constructors
 
-	public Particle(Vector2 position, Vector2 velocity, Vector2 acceleration, TimeSpan lifeSpan, float scale)
+	public Particle(Vector2 position, Vector2 velocity, Vector2 acceleration, TimeSpan lifeSpan, float scale, IFireBrush brush)
 	{
 		Position = position;
 		Velocity = velocity;
 		Acceleration = acceleration;
 		LifeSpan = lifeSpan;
 		Scale = scale;
+		Brush = brush;
 	}
 
 	#endregion
@@ -28,6 +30,7 @@ class Particle
 	public Vector2 Acceleration { get; private set; }
 	public TimeSpan LifeSpan { get; private set; }
 	public float Scale { get; private set; }
+	public IFireBrush Brush { get; private set; }
 
 	public bool IsAlive => LifeSpan.TotalSeconds > 0;
 
@@ -44,9 +47,7 @@ class Particle
 
 	public void Render(FireBuffer buffer)
 	{
-		// var brush = new NoisyCircleFireBrush();
-		var brush = new BlobbyCircleFireBrush();
-		brush.Draw(buffer, (int)Position.X, (int)Position.Y, (int)(LifeSpan.TotalSeconds * Scale));
+		Brush.Draw(buffer, (int)Position.X, (int)Position.Y, (int)(LifeSpan.TotalSeconds * Scale));
 	}
 
 	#endregion

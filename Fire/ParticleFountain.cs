@@ -89,11 +89,7 @@ class ParticleFountain
 	private void SpawnParticle()
 	{
 		var position = Position;
-		var velocity = new Vector2(0, 2f);
-		var acceleration = new Vector2(0, 8f);
-		var lifeSpan = TimeSpan.FromSeconds(5);
-		var scale = 1;
-		_particles.Add(new Particle(position, velocity, acceleration, lifeSpan, scale));
+		_particles.Add(new Particle(position, _props.Velocity, _props.Acceleration, _props.LifeSpan, _props.Scale, _props.Brush));
 	}
 
 	#endregion

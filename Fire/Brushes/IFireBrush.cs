@@ -1,4 +1,4 @@
-namespace Fire;
+namespace Fire.Brushes;
 
 interface IFireBrush
 {
