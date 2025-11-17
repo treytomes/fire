@@ -12,7 +12,8 @@ using Fire.Particles;
 namespace Fire;
 
 /// <summary>
-/// Arrow keys can change the fire parameters.  Mouse wheel changes the pen size.  Left click to draw.
+/// Arrow keys and WASD can change the fire parameters.  Mouse wheel changes the pen size.  Left click to draw.
+/// Space bar to write text.
 /// 
 /// I had to slow the flame simulation way down in order for the drawing to be visible.
 /// It might look nicer to setup some kind of particle effect.
@@ -49,7 +50,6 @@ class MainState : GameState
 
 		var fountainFactory = new ParticleFountainFactory();
 		_drawingFountain = fountainFactory.CreateDrawingFountain();
-		_consumables.WriteString("Hello, world! :-D", new Vector2(100, 100), RadialColor.White, TimeSpan.FromMilliseconds(100));
 	}
 
 	#endregion
@@ -173,6 +173,10 @@ class MainState : GameState
 			case Keys.Down:
 				_fire.Depth++;
 				Console.WriteLine($"_fire.Depth: {_fire.Depth}");
+				break;
+
+			case Keys.Space:
+				_consumables.WriteString("Hello, world! :-D", new Vector2(100, 100), RadialColor.White, TimeSpan.FromMilliseconds(100));
 				break;
 		}
 		return base.KeyUp(e);
