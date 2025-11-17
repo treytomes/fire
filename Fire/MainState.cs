@@ -8,7 +8,7 @@ using OpenTK.Windowing.Common;
 
 using Keys = OpenTK.Windowing.GraphicsLibraryFramework.Keys;
 using MouseButton = OpenTK.Windowing.GraphicsLibraryFramework.MouseButton;
-using System.Runtime.Intrinsics;
+using Fire.Particles;
 
 namespace Fire;
 
@@ -33,36 +33,8 @@ class MainState : GameState
 	// Note: Just noticed that this doesn't do anything anymore.  We'll come back to it.
 	private int _penSize = 1;
 
-	private readonly ParticleFountain _drawingFountain = new(Vector2.Zero, new()
-	{
-		SpawnRate = TimeSpan.FromMilliseconds(100),
-		Velocity = new Vector2(0, 2f),
-		Acceleration = new Vector2(0, 8f),
-		LifeSpan = TimeSpan.FromSeconds(5),
-		Scale = 2f,
-		Brush = new BlobbyCircleFireBrush()
-		{
-			Flicker = 0.7f,
-			Blend = 0.3f,
-		},
-		Noise = 0.5f,
-	});
-
-	// Note: The tile consumption fountain is smaller and faster than the pen.
-	private readonly ParticleFountain _tileConsumptionFountain = new(Vector2.Zero, new()
-	{
-		SpawnRate = TimeSpan.FromMilliseconds(50),
-		Velocity = new Vector2(0, 2f),
-		Acceleration = new Vector2(0, 8f),
-		LifeSpan = TimeSpan.FromSeconds(5),
-		Scale = 1f,
-		Brush = new BlobbyCircleFireBrush()
-		{
-			Flicker = 0.7f,
-			Blend = 0.3f,
-		},
-		Noise = 0.5f,
-	});
+	private readonly ParticleFountain _drawingFountain;
+	private readonly ParticleFountain _tileConsumptionFountain;
 
 	private GlyphSet<Bitmap>? _tiles = null;
 	private Font? _font = null;
@@ -80,6 +52,10 @@ class MainState : GameState
 		: base(resources, rc)
 	{
 		_fire = new(rc.Width, rc.Height, TimeSpan.FromMilliseconds(10));
+
+		var fountainFactory = new ParticleFountainFactory();
+		_drawingFountain = fountainFactory.CreateDrawingFountain();
+		_tileConsumptionFountain = fountainFactory.CreateTileBurningFountain();
 	}
 
 	#endregion

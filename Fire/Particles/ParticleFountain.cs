@@ -1,7 +1,7 @@
 using OpenTK.Mathematics;
 using RetroTK;
 
-namespace Fire;
+namespace Fire.Particles;
 
 class ParticleFountain
 {

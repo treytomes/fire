@@ -1,7 +1,7 @@
 using Fire.Brushes;
 using OpenTK.Mathematics;
 
-namespace Fire;
+namespace Fire.Particles;
 
 // Note: We could serialize this and use it to spawn different fountain types.
 struct ParticleFountainProps
