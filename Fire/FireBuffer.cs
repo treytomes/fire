@@ -73,6 +73,7 @@ class FireBuffer
 	public float Factor1 { get; set; } = 130f;
 
 	// Note: I played with modifying the size of the area being summed up, but I don't like the results yet.
+	// I imagine Factor0 and Factor1 should also be modified if breadth and depth change.
 	public int Breadth
 	{
 		get
