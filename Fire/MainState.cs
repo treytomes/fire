@@ -45,6 +45,7 @@ class MainState : GameState
 		Noise = 0.5f,
 	});
 
+	private GlyphSet<Bitmap>? _tiles = null;
 	private Font? _font = null;
 
 	#endregion
@@ -75,8 +76,8 @@ class MainState : GameState
 
 		var image = Resources.Load<Image>("oem437_8.png");
 		var bmp = new Bitmap(image);
-		var tiles = new GlyphSet<Bitmap>(bmp, 8, 8);
-		_font = new Font(tiles);
+		_tiles = new GlyphSet<Bitmap>(bmp, 8, 8);
+		_font = new Font(_tiles);
 	}
 
 	/// <summary>
@@ -116,6 +117,9 @@ class MainState : GameState
 		_fire.Render(RC);
 
 		_font?.WriteString(RC, "Hello!", new Vector2(100, 100), RadialColor.White);
+
+		_tiles?[65].Render(RC, new Vector2(150, 150), RadialColor.White);
+
 		base.Render(gameTime);
 	}
 
