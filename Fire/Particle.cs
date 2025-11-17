@@ -44,7 +44,9 @@ class Particle
 
 	public void Render(FireBuffer buffer)
 	{
-		buffer.SetEmber((int)Position.X, (int)Position.Y, (int)(LifeSpan.TotalSeconds * Scale));
+		// var brush = new NoisyCircleFireBrush();
+		var brush = new BlobbyCircleFireBrush();
+		brush.Draw(buffer, (int)Position.X, (int)Position.Y, (int)(LifeSpan.TotalSeconds * Scale));
 	}
 
 	#endregion

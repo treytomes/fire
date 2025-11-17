@@ -4,64 +4,6 @@ using RetroTK.Gfx;
 
 namespace Fire;
 
-// Note: I wanted to encapsulate the logic used to frame-limit the flame update.
-// It's reusable now.  Also a bit more verbose.
-public class EventTrigger
-{
-	#region Fields
-
-	private TimeSpan _eventTime;
-	private TimeSpan _elapsedTime = TimeSpan.Zero;
-
-	#endregion
-
-	#region Constructors
-
-	/// <param name="timeInMilliseconds">The number of milliseconds to wait before triggering.</param>
-	public EventTrigger(TimeSpan eventTime)
-	{
-		_eventTime = eventTime;
-	}
-
-	#endregion
-
-	#region Properties
-
-	public bool IsTriggered { get; private set; }
-
-	#endregion
-
-	#region Methods
-
-	public void Update(GameTime gameTime)
-	{
-		if (_eventTime == TimeSpan.Zero)
-		{
-			IsTriggered = true;
-			return;
-		}
-
-		if (IsTriggered)
-		{
-			return;
-		}
-
-		_elapsedTime += gameTime.ElapsedTime;
-		if (_elapsedTime > _eventTime)
-		{
-			IsTriggered = true;
-		}
-	}
-
-	public void Reset()
-	{
-		IsTriggered = false;
-		_elapsedTime = TimeSpan.Zero;
-	}
-
-	#endregion
-}
-
 class FireBuffer
 {
 	#region Constants
@@ -73,7 +15,10 @@ class FireBuffer
 	#region Fields
 
 	private readonly Random _random = new();
+
+	// Note: Turns out there's no really good reason to use bytes here.  Floats work just as well.
 	private readonly float[,] _data;
+
 	private readonly RadialColor[] _palette = new RadialColor[PALETTE_SIZE];
 	private readonly EventTrigger _flameUpdateTrigger;
 
@@ -118,8 +63,10 @@ class FireBuffer
 
 	public int Width { get; }
 	public int Height { get; }
-	public float Factor0 { get; set; } = 32f;
-	public float Factor1 { get; set; } = 129f;
+
+	// Note: Floating-point fire was getting to big.  Tweaking these numbers got it back under control.
+	public float Factor0 { get; set; } = 31f;
+	public float Factor1 { get; set; } = 130f;
 
 	#endregion
 
@@ -132,7 +79,7 @@ class FireBuffer
 		{
 			for (var x = 0; x < rc.Width; x++)
 			{
-				var paletteIndex = (int)(_data[y, x] * _palette.Length);
+				var paletteIndex = (int)(_data[y, x] * (_palette.Length - 1));
 				var color = _palette[paletteIndex];
 				rc.SetPixel(new Vector2(x, y), color);
 			}
@@ -144,7 +91,7 @@ class FireBuffer
 		// Randomize the bottom row of the fire buffer.
 		for (var x = 0; x < Width; x++)
 		{
-			_data[Height - 1, x] = _random.NextSingle(); // (byte)(Math.Abs(32768 + _random.Next()) % _palette.Length);
+			_data[Height - 1, x] = _random.NextSingle();
 		}
 
 		// Note: Now that we're drawing with the particle fountain, we can simulate this at full speed.
@@ -169,40 +116,5 @@ class FireBuffer
 		}
 	}
 
-	public void SetEmber(int sx, int sy, int size)
-	{
-		var brush = new NoisyCircleFireBrush();
-		brush.Draw(this, sx, sy, size);
-	}
-
 	#endregion
-}
-
-interface IFireBrush
-{
-	void Draw(FireBuffer buffer, int sx, int sy, int size);
-}
-
-class NoisyCircleFireBrush
-{
-	public void Draw(FireBuffer buffer, int sx, int sy, int size)
-	{
-		var sizeSq = size * size;
-		for (var dy = -size; dy <= size; dy++)
-		{
-			for (var dx = -size; dx <= size; dx++)
-			{
-				var x = sx + dx;
-				var y = sy + dy;
-				if (0 <= x && x < buffer.Width && 0 <= y && y < buffer.Height)
-				{
-					if (dx * dx + dy * dy < sizeSq)
-					{
-						var color = Random.Shared.NextSingle(); // (byte)(Math.Abs(32768 + Random.Shared.Next()) % 256);
-						buffer[y, x] = color;
-					}
-				}
-			}
-		}
-	}
 }

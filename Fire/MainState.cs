@@ -180,6 +180,7 @@ class MainState : GameState
 		if (e.Button == MouseButton.Left)
 		{
 			_isMouseDown = true;
+			_fountain.MoveTo(_mousePosition);
 			_fountain.IsActive = true;
 			return true;
 		}
@@ -197,16 +198,6 @@ class MainState : GameState
 		{
 			_isMouseDown = false;
 			_fountain.IsActive = false;
-			return true;
-		}
-		return false;
-	}
-
-	private bool SetEmber(int size)
-	{
-		if (_isMouseDown)
-		{
-			_fire.SetEmber((int)_mousePosition.X, (int)_mousePosition.Y, size);
 			return true;
 		}
 		return false;
