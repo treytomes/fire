@@ -179,7 +179,7 @@ class LevelBuilderState : GameState
 	/// </summary>
 	private void RenderGrid()
 	{
-		var gridColor = Palette.GetIndex(GRID_INTENSITY, GRID_INTENSITY, 0);
+		var gridColor = RadialPalette.GetIndex(GRID_INTENSITY, GRID_INTENSITY, 0);
 		var gridDeltaX = RetroTK.MathHelper.FloorDiv((int)_camera.Position.X, GRID_SPACING) % GRID_SPACING;
 		var gridDeltaY = RetroTK.MathHelper.FloorDiv((int)_camera.Position.Y, GRID_SPACING) % GRID_SPACING;
 

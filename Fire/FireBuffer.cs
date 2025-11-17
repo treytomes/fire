@@ -1,3 +1,4 @@
+using Fire.Colors;
 using OpenTK.Mathematics;
 using RetroTK;
 using RetroTK.Gfx;
@@ -6,12 +7,6 @@ namespace Fire;
 
 class FireBuffer
 {
-	#region Constants
-
-	private const int PALETTE_SIZE = 256;
-
-	#endregion
-
 	#region Fields
 
 	private readonly Random _random = new();
@@ -21,7 +16,10 @@ class FireBuffer
 	private int _breadth = 1;
 	private int _depth = 1;
 
-	private readonly RadialColor[] _palette = new RadialColor[PALETTE_SIZE];
+	// Hue goes from 0 to 85: red to yellow.
+	// Saturation is always the maximum: 255.
+	// Lightness is 0..255 for x=0..128, and 255 for x=128..255.
+	private readonly IPalette _palette = new FirePalette();
 	private readonly EventTrigger _flameUpdateTrigger;
 
 	#endregion
@@ -36,15 +34,6 @@ class FireBuffer
 		Height = height;
 		_data = new float[height, width];
 		Array.Clear(_data);
-
-		// Generate the palette.
-		for (var x = 0; x < PALETTE_SIZE; x++)
-		{
-			// Hue goes from 0 to 85: red to yellow.
-			// Saturation is always the maximum: 255.
-			// Lightness is 0..255 for x=0..128, and 255 for x=128..255.
-			_palette[x] = RadialColor.FromHSL((byte)(x / 3), 255, (byte)Math.Min(255, x * 2));
-		}
 	}
 
 	#endregion
@@ -113,7 +102,7 @@ class FireBuffer
 		{
 			for (var x = 0; x < rc.Width; x++)
 			{
-				var paletteIndex = (int)(_data[y, x] * (_palette.Length - 1));
+				var paletteIndex = (int)(_data[y, x] * (_palette.Size - 1));
 				var color = _palette[paletteIndex];
 				rc.SetPixel(new Vector2(x, y), color);
 			}

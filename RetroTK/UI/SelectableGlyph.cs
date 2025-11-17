@@ -202,12 +202,12 @@ class SelectableGlyph : UIElement
 		// Draw selection/hover border
 		if (IsSelected)
 		{
-			var borderColor = Palette.GetIndex(5, 0, 0);
+			var borderColor = RadialPalette.GetIndex(5, 0, 0);
 			RC.RenderRect(x, y, (int)(x + Size.X), (int)(y + Size.Y), borderColor);
 		}
 		else if (HasMouseHover)
 		{
-			var borderColor = Palette.GetIndex(5, 3, 0);
+			var borderColor = RadialPalette.GetIndex(5, 3, 0);
 			RC.RenderRect(x, y, (int)(x + Size.X), (int)(y + Size.Y), borderColor);
 		}
 

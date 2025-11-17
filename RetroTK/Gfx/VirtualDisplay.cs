@@ -38,7 +38,7 @@ class VirtualDisplay : IVirtualDisplay
 	private float _scale = 1.0f;
 	private Vector2 _padding = Vector2.Zero;
 	private Vector2i _lastWindowSize;
-	private Palette _palette;
+	private RadialPalette _palette;
 
 	// Pixel data management  
 	private bool _textureNeedsUpdate = false;
@@ -116,7 +116,7 @@ class VirtualDisplay : IVirtualDisplay
 			GL.UseProgram(0);
 
 			// Initialize palette  
-			_palette = new Palette();
+			_palette = new();
 
 			// Set initial window size and calculate scaling  
 			_lastWindowSize = windowSize;
@@ -157,7 +157,7 @@ class VirtualDisplay : IVirtualDisplay
 	/// <summary>  
 	/// Gets the color palette used by the rendering context.  
 	/// </summary>  
-	public Palette Palette => _palette;
+	public RadialPalette Palette => _palette;
 
 	#endregion
 

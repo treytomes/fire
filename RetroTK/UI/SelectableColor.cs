@@ -189,16 +189,16 @@ class SelectableColor : UIElement
 
 		var x = (int)AbsolutePosition.X;
 		var y = (int)AbsolutePosition.Y;
-		var borderColor = Palette.GetIndex(5, 5, 5);
+		var borderColor = RadialPalette.GetIndex(5, 5, 5);
 
 		if (IsSelected)
 		{
-			borderColor = Palette.GetIndex(5, 0, 0);
+			borderColor = RadialPalette.GetIndex(5, 0, 0);
 			RC.RenderRect(x, y, (int)(x + Size.X), (int)(y + Size.Y), borderColor);
 		}
 		else if (HasMouseHover)
 		{
-			borderColor = Palette.GetIndex(5, 3, 0);
+			borderColor = RadialPalette.GetIndex(5, 3, 0);
 			RC.RenderRect(x, y, (int)(x + Size.X), (int)(y + Size.Y), borderColor);
 		}
 
