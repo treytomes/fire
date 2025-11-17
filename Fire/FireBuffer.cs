@@ -9,10 +9,10 @@ class FireBuffer
 {
 	#region Fields
 
-	private readonly Random _random = new();
+	// Note: We're going to set up double-buffering.  This will help us multithread the whole thing later.
+	private readonly float[][,] _dataBuffers;
+	private int _bufferIndex = 0;
 
-	// Note: Turns out there's no really good reason to use bytes here.  Floats work just as well.
-	private readonly float[,] _data;
 	private int _breadth = 1;
 	private int _depth = 1;
 
@@ -32,8 +32,12 @@ class FireBuffer
 		_flameUpdateTrigger = new(simulationSpeed);
 		Width = width;
 		Height = height;
-		_data = new float[height, width];
-		Array.Clear(_data);
+
+		_dataBuffers = new float[2][,];
+		_dataBuffers[0] = new float[height, width];
+		Array.Clear(_dataBuffers[0]);
+		_dataBuffers[1] = new float[height, width];
+		Array.Clear(_dataBuffers[1]);
 	}
 
 	#endregion
@@ -44,13 +48,13 @@ class FireBuffer
 	{
 		get
 		{
-			return _data[y, x];
+			return GetActiveBuffer()[y, x];
 		}
 		set
 		{
 			if (value < 0) value = 0;
 			if (value > 1.0f) value = 1.0f;
-			_data[y, x] = value;
+			GetActiveBuffer()[y, x] = value;
 		}
 	}
 
@@ -97,12 +101,14 @@ class FireBuffer
 
 	public void Render(IRenderingContext rc)
 	{
+		var activeBuffer = GetActiveBuffer();
+
 		// Set the drawing buffer to the fire buffer, using the palette colors.
 		for (var y = 0; y < rc.Height; y++)
 		{
 			for (var x = 0; x < rc.Width; x++)
 			{
-				var paletteIndex = (int)(_data[y, x] * (_palette.Size - 1));
+				var paletteIndex = (int)(activeBuffer[y, x] * (_palette.Size - 1));
 				var color = _palette[paletteIndex];
 				rc.SetPixel(new Vector2(x, y), color);
 			}
@@ -114,7 +120,7 @@ class FireBuffer
 		// Randomize the bottom row of the fire buffer.
 		for (var x = 0; x < Width; x++)
 		{
-			_data[Height - 1, x] = _random.NextSingle();
+			GetBackBuffer()[Height - 1, x] = Random.Shared.NextSingle();
 		}
 
 		// Note: Now that we're drawing with the particle fountain, we can simulate this at full speed.
@@ -125,20 +131,40 @@ class FireBuffer
 		}
 		_flameUpdateTrigger.Reset();
 
+		var activeBuffer = GetActiveBuffer();
+		var backBuffer = GetBackBuffer();
+
 		// Do the fire calculations for every pixel, from top to bottom.
 		for (var y = 0; y < Height - 1; y++)
 		{
 			for (var x = 0; x < Width; x++)
 			{
 				var horizontalSum = Enumerable.Range(x - Breadth, x + Breadth - (x - Breadth) + 1)
-					.Sum(h => _data[(y + 1) % Height, (h + Width) % Width]);
+					.Sum(h => activeBuffer[(y + 1) % Height, (h + Width) % Width]);
 
 				var verticalSum = Enumerable.Range(y + 1 + Depth, Depth)
-					.Sum(v => _data[v % Height, x % Width]);
+					.Sum(v => activeBuffer[v % Height, x % Width]);
 
-				this[y, x] = (horizontalSum + verticalSum) * SmoothingScale;
+				backBuffer[y, x] = (horizontalSum + verticalSum) * SmoothingScale;
 			}
 		}
+
+		Flip();
+	}
+
+	private float[,] GetActiveBuffer()
+	{
+		return _dataBuffers[_bufferIndex];
+	}
+
+	private float[,] GetBackBuffer()
+	{
+		return _dataBuffers[1 - _bufferIndex];
+	}
+
+	private void Flip()
+	{
+		_bufferIndex = 1 - _bufferIndex;
 	}
 
 	#endregion
