@@ -1,4 +1,3 @@
-using Fire.Brushes;
 using RetroTK;
 using RetroTK.Gfx;
 using RetroTK.Services;
@@ -11,6 +10,114 @@ using MouseButton = OpenTK.Windowing.GraphicsLibraryFramework.MouseButton;
 using Fire.Particles;
 
 namespace Fire;
+
+class ConsumableTile
+{
+	#region Fields
+
+	private TimeSpan _consumptionRate = TimeSpan.FromMilliseconds(300);
+	private TimeSpan _elapsedConsumption = TimeSpan.Zero;
+	private int _consumptionOffset = 0;
+	private Vector2 _tilePosition = new Vector2(150, 150);
+
+	#endregion
+
+	#region Methods
+
+	public void Render(IRenderingContext rc, GlyphSet<Bitmap> tiles, RadialColor? fgColor = null, RadialColor? bgColor = null)
+	{
+		var x = (int)_tilePosition.X;
+		var y = (int)_tilePosition.Y;
+		var tile = tiles[65];
+		if (tile == null) return;
+
+		for (var dy = tile.Height - 1; dy >= _consumptionOffset; dy--)
+		{
+			if (y + dy < 0)
+			{
+				continue;
+			}
+			if (y + dy >= rc.Height)
+			{
+				break;
+			}
+			for (var dx = 0; dx < tile.Width; dx++)
+			{
+				if (x + dx < 0)
+				{
+					continue;
+				}
+				if (x + dx >= rc.Width)
+				{
+					break;
+				}
+				var value = tile.GetPixel(dx, dy);
+				if (value)
+				{
+					if (fgColor.HasValue)
+					{
+						rc.SetPixel(x + dx, y + dy, fgColor.Value.Index);
+					}
+				}
+				else
+				{
+					if (bgColor.HasValue)
+					{
+						rc.SetPixel(x + dx, y + dy, bgColor.Value.Index);
+					}
+				}
+			}
+		}
+	}
+
+	public void Update(GameTime gameTime, GlyphSet<Bitmap> tiles, ParticleFountain fountain)
+	{
+		if (tiles == null) return;
+
+		if (_consumptionOffset == tiles.TileHeight)
+		{
+			// Tile consumption is complete.
+			return;
+		}
+
+		_elapsedConsumption += gameTime.ElapsedTime;
+		if (_elapsedConsumption > _consumptionRate)
+		{
+			_elapsedConsumption = TimeSpan.Zero;
+			_consumptionOffset++;
+
+			if (_consumptionOffset < tiles.TileHeight)
+			{
+				ConsumeTileRow(tiles, fountain);
+			}
+			else
+			{
+				fountain.IsActive = false;
+			}
+		}
+	}
+
+	private void ConsumeTileRow(GlyphSet<Bitmap> tiles, ParticleFountain fountain)
+	{
+		var x = (int)_tilePosition.X;
+		var y = (int)_tilePosition.Y;
+		var tile = tiles?[65];
+		if (tile == null) return;
+
+		var dy = _consumptionOffset;
+		for (var dx = 0; dx < tile.Width; dx++)
+		{
+			var value = tile.GetPixel(dx, dy);
+			if (value)
+			{
+				fountain.IsActive = true;
+				fountain.MoveTo(new Vector2(x + dx, y + dy));
+			}
+		}
+	}
+
+	#endregion
+}
 
 /// <summary>
 /// Arrow keys can change the fire parameters.  Mouse wheel changes the pen size.  Left click to draw.
@@ -38,6 +145,7 @@ class MainState : GameState
 
 	private GlyphSet<Bitmap>? _tiles = null;
 	private Font? _font = null;
+	private ConsumableTile _tile = new();
 
 	#endregion
 
@@ -114,106 +222,12 @@ class MainState : GameState
 
 		_font?.WriteString(RC, "Hello!", new Vector2(100, 100), RadialColor.White);
 
-		RenderTile(RC, RadialColor.White);
+		if (_tiles != null)
+		{
+			_tile.Render(RC, _tiles, RadialColor.White);
+		}
 
 		base.Render(gameTime);
-	}
-
-	private TimeSpan _consumptionRate = TimeSpan.FromMilliseconds(300);
-	private TimeSpan _elapsedConsumption = TimeSpan.Zero;
-	private int _consumptionOffset = 0;
-	private Vector2 _tilePosition = new Vector2(150, 150);
-
-	private void UpdateTile(GameTime gameTime)
-	{
-		if (_tiles == null) return;
-
-		if (_consumptionOffset == _tiles.TileHeight)
-		{
-			// Tile consumption is complete.
-			return;
-		}
-
-		_elapsedConsumption += gameTime.ElapsedTime;
-		if (_elapsedConsumption > _consumptionRate)
-		{
-			_elapsedConsumption = TimeSpan.Zero;
-			_consumptionOffset++;
-
-			if (_consumptionOffset < _tiles.TileHeight)
-			{
-				ConsumeTileRow();
-			}
-			else
-			{
-				_tileConsumptionFountain.IsActive = false;
-			}
-		}
-	}
-
-	private void ConsumeTileRow()
-	{
-		var x = (int)_tilePosition.X;
-		var y = (int)_tilePosition.Y;
-		var tile = _tiles?[65];
-		if (tile == null) return;
-
-		var dy = _consumptionOffset;
-		for (var dx = 0; dx < tile.Width; dx++)
-		{
-			var value = tile.GetPixel(dx, dy);
-			if (value)
-			{
-				_tileConsumptionFountain.IsActive = true;
-				_tileConsumptionFountain.MoveTo(new Vector2(x + dx, y + dy));
-			}
-		}
-	}
-
-	private void RenderTile(IRenderingContext rc, RadialColor? fgColor = null, RadialColor? bgColor = null)
-	{
-		var x = (int)_tilePosition.X;
-		var y = (int)_tilePosition.Y;
-		var tile = _tiles?[65];
-		if (tile == null) return;
-
-		for (var dy = tile.Height - 1; dy >= _consumptionOffset; dy--)
-		{
-			if (y + dy < 0)
-			{
-				continue;
-			}
-			if (y + dy >= rc.Height)
-			{
-				break;
-			}
-			for (var dx = 0; dx < tile.Width; dx++)
-			{
-				if (x + dx < 0)
-				{
-					continue;
-				}
-				if (x + dx >= rc.Width)
-				{
-					break;
-				}
-				var value = tile.GetPixel(dx, dy);
-				if (value)
-				{
-					if (fgColor.HasValue)
-					{
-						rc.SetPixel(x + dx, y + dy, fgColor.Value.Index);
-					}
-				}
-				else
-				{
-					if (bgColor.HasValue)
-					{
-						rc.SetPixel(x + dx, y + dy, bgColor.Value.Index);
-					}
-				}
-			}
-		}
 	}
 
 	/// <summary>
@@ -225,7 +239,10 @@ class MainState : GameState
 		_drawingFountain.Update(gameTime);
 		_tileConsumptionFountain.Update(gameTime);
 		_fire.Update(gameTime);
-		UpdateTile(gameTime);
+		if (_tiles != null)
+		{
+			_tile.Update(gameTime, _tiles, _tileConsumptionFountain);
+		}
 		base.Update(gameTime);
 	}
 
