@@ -133,24 +133,19 @@ class MainState : GameState
 	/// <returns>True if the event was handled; otherwise, false.</returns>
 	public override bool KeyUp(KeyboardKeyEventArgs e)
 	{
+		// Note: You can get some neat affects by modifying the breadth/depth followed by the smoothing scale.
+		// The smoother scale has less of an effect as the other numbers increase.
+		// The banding effect is interesting.
+
 		switch (e.Key)
 		{
-
 			case Keys.A:
-				_fire.Factor0--;
-				Console.WriteLine($"_fire.Factor0: {_fire.Factor0}");
+				_fire.SmoothingScale -= 0.001f;
+				Console.WriteLine($"_fire.SmoothingScale: {_fire.SmoothingScale}");
 				break;
 			case Keys.D:
-				_fire.Factor0++;
-				Console.WriteLine($"_fire.Factor0: {_fire.Factor0}");
-				break;
-			case Keys.W:
-				_fire.Factor1--;
-				Console.WriteLine($"_fire.Factor1: {_fire.Factor1}");
-				break;
-			case Keys.S:
-				_fire.Factor1++;
-				Console.WriteLine($"_fire.Factor1: {_fire.Factor1}");
+				_fire.SmoothingScale += 0.001f;
+				Console.WriteLine($"_fire.SmoothingScale: {_fire.SmoothingScale}");
 				break;
 
 			case Keys.Left:

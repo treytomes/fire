@@ -69,8 +69,10 @@ class FireBuffer
 	public int Height { get; }
 
 	// Note: Floating-point fire was getting to big.  Tweaking these numbers got it back under control.
-	public float Factor0 { get; set; } = 31f;
-	public float Factor1 { get; set; } = 130f;
+	// public float Factor0 { get; set; } = 31f;
+	// public float Factor1 { get; set; } = 130f;
+
+	public float SmoothingScale { get; set; } = 31f / 130f;
 
 	// Note: I played with modifying the size of the area being summed up, but I don't like the results yet.
 	// I imagine Factor0 and Factor1 should also be modified if breadth and depth change.
@@ -145,7 +147,7 @@ class FireBuffer
 				var verticalSum = Enumerable.Range(y + 1 + Depth, Depth)
 					.Sum(v => _data[v % Height, x % Width]);
 
-				this[y, x] = (horizontalSum + verticalSum) * Factor0 / Factor1;
+				this[y, x] = (horizontalSum + verticalSum) * SmoothingScale;
 			}
 		}
 	}
