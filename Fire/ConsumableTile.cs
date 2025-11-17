@@ -12,6 +12,7 @@ class ConsumableTile
 	private const int DEFAULT_RENDER_DELAY_MS = 0;
 	private const int DEFAULT_CONSUMPTION_DELAY_MS = 1000;
 	private const int DEFAULT_CONSUMPTION_RATE_MS = 500;
+	private const float DEFAULT_NOISE_FACTOR = 0.75f;
 
 	#endregion
 
@@ -89,7 +90,7 @@ class ConsumableTile
 		_renderDelay = _renderDelay - gameTime.ElapsedTime;
 		if (_renderDelay > TimeSpan.Zero) return;
 
-		_consumptionDelay = _consumptionDelay - gameTime.ElapsedTime;
+		_consumptionDelay = _consumptionDelay - gameTime.ElapsedTime * GetNoiseFactor();
 		if (_consumptionDelay > TimeSpan.Zero)
 		{
 			// Don't begin consuming the tile until the delay has elapsed.
@@ -102,7 +103,7 @@ class ConsumableTile
 			return;
 		}
 
-		_elapsedConsumption += gameTime.ElapsedTime;
+		_elapsedConsumption += gameTime.ElapsedTime * GetNoiseFactor();
 		if (_elapsedConsumption > _consumptionRate)
 		{
 			_elapsedConsumption = TimeSpan.Zero;
@@ -136,6 +137,11 @@ class ConsumableTile
 				fountain.MoveTo(new Vector2(x + dx, y + dy));
 			}
 		}
+	}
+
+	private float GetNoiseFactor()
+	{
+		return Random.Shared.NextSingle() * DEFAULT_NOISE_FACTOR + (1.0f - DEFAULT_NOISE_FACTOR);
 	}
 
 	#endregion
