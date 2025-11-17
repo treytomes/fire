@@ -12,6 +12,8 @@ class ConsumableTile
 	private const int DEFAULT_RENDER_DELAY_MS = 0;
 	private const int DEFAULT_CONSUMPTION_DELAY_MS = 1000;
 	private const int DEFAULT_CONSUMPTION_RATE_MS = 500;
+
+	// Note: Randomizing the consumption rate.
 	private const float DEFAULT_NOISE_FACTOR = 0.75f;
 
 	#endregion
