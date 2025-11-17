@@ -29,14 +29,33 @@ class MainState : GameState
 
 	private bool _isMouseDown = false;
 	private Vector2 _mousePosition = Vector2.Zero;
+
+	// Note: Just noticed that this doesn't do anything anymore.  We'll come back to it.
 	private int _penSize = 1;
-	private readonly ParticleFountain _fountain = new(Vector2.Zero, new()
+
+	private readonly ParticleFountain _drawingFountain = new(Vector2.Zero, new()
 	{
 		SpawnRate = TimeSpan.FromMilliseconds(100),
 		Velocity = new Vector2(0, 2f),
 		Acceleration = new Vector2(0, 8f),
 		LifeSpan = TimeSpan.FromSeconds(5),
 		Scale = 2f,
+		Brush = new BlobbyCircleFireBrush()
+		{
+			Flicker = 0.7f,
+			Blend = 0.3f,
+		},
+		Noise = 0.5f,
+	});
+
+	// Note: The tile consumption fountain is smaller and faster than the pen.
+	private readonly ParticleFountain _tileConsumptionFountain = new(Vector2.Zero, new()
+	{
+		SpawnRate = TimeSpan.FromMilliseconds(50),
+		Velocity = new Vector2(0, 2f),
+		Acceleration = new Vector2(0, 8f),
+		LifeSpan = TimeSpan.FromSeconds(5),
+		Scale = 1f,
 		Brush = new BlobbyCircleFireBrush()
 		{
 			Flicker = 0.7f,
@@ -113,14 +132,112 @@ class MainState : GameState
 	public override void Render(GameTime gameTime)
 	{
 		RC.Clear();
-		_fountain.Render(_fire);
+		_drawingFountain.Render(_fire);
+		_tileConsumptionFountain.Render(_fire);
 		_fire.Render(RC);
 
 		_font?.WriteString(RC, "Hello!", new Vector2(100, 100), RadialColor.White);
 
-		_tiles?[65].Render(RC, new Vector2(150, 150), RadialColor.White);
+		RenderTile(RC, RadialColor.White);
 
 		base.Render(gameTime);
+	}
+
+	private TimeSpan _consumptionRate = TimeSpan.FromMilliseconds(300);
+	private TimeSpan _elapsedConsumption = TimeSpan.Zero;
+	private int _consumptionOffset = 0;
+	private Vector2 _tilePosition = new Vector2(150, 150);
+
+	private void UpdateTile(GameTime gameTime)
+	{
+		if (_tiles == null) return;
+
+		if (_consumptionOffset == _tiles.TileHeight)
+		{
+			// Tile consumption is complete.
+			return;
+		}
+
+		_elapsedConsumption += gameTime.ElapsedTime;
+		if (_elapsedConsumption > _consumptionRate)
+		{
+			_elapsedConsumption = TimeSpan.Zero;
+			_consumptionOffset++;
+
+			if (_consumptionOffset < _tiles.TileHeight)
+			{
+				ConsumeTileRow();
+			}
+			else
+			{
+				_tileConsumptionFountain.IsActive = false;
+			}
+		}
+	}
+
+	private void ConsumeTileRow()
+	{
+		var x = (int)_tilePosition.X;
+		var y = (int)_tilePosition.Y;
+		var tile = _tiles?[65];
+		if (tile == null) return;
+
+		var dy = _consumptionOffset;
+		for (var dx = 0; dx < tile.Width; dx++)
+		{
+			var value = tile.GetPixel(dx, dy);
+			if (value)
+			{
+				_tileConsumptionFountain.IsActive = true;
+				_tileConsumptionFountain.MoveTo(new Vector2(x + dx, y + dy));
+			}
+		}
+	}
+
+	private void RenderTile(IRenderingContext rc, RadialColor? fgColor = null, RadialColor? bgColor = null)
+	{
+		var x = (int)_tilePosition.X;
+		var y = (int)_tilePosition.Y;
+		var tile = _tiles?[65];
+		if (tile == null) return;
+
+		for (var dy = tile.Height - 1; dy >= _consumptionOffset; dy--)
+		{
+			if (y + dy < 0)
+			{
+				continue;
+			}
+			if (y + dy >= rc.Height)
+			{
+				break;
+			}
+			for (var dx = 0; dx < tile.Width; dx++)
+			{
+				if (x + dx < 0)
+				{
+					continue;
+				}
+				if (x + dx >= rc.Width)
+				{
+					break;
+				}
+				var value = tile.GetPixel(dx, dy);
+				if (value)
+				{
+					if (fgColor.HasValue)
+					{
+						rc.SetPixel(x + dx, y + dy, fgColor.Value.Index);
+					}
+				}
+				else
+				{
+					if (bgColor.HasValue)
+					{
+						rc.SetPixel(x + dx, y + dy, bgColor.Value.Index);
+					}
+				}
+			}
+		}
 	}
 
 	/// <summary>
@@ -129,9 +246,10 @@ class MainState : GameState
 	/// <param name="gameTime">Timing values for the current frame.</param>
 	public override void Update(GameTime gameTime)
 	{
-		_fountain.Update(gameTime);
-		// SetEmber(_penSize);
+		_drawingFountain.Update(gameTime);
+		_tileConsumptionFountain.Update(gameTime);
 		_fire.Update(gameTime);
+		UpdateTile(gameTime);
 		base.Update(gameTime);
 	}
 
@@ -207,7 +325,7 @@ class MainState : GameState
 		_mousePosition = e.Position;
 		if (_isMouseDown)
 		{
-			_fountain.MoveTo(_mousePosition);
+			_drawingFountain.MoveTo(_mousePosition);
 		}
 		return base.MouseMove(e);
 	}
@@ -222,8 +340,8 @@ class MainState : GameState
 		if (e.Button == MouseButton.Left)
 		{
 			_isMouseDown = true;
-			_fountain.MoveTo(_mousePosition);
-			_fountain.IsActive = true;
+			_drawingFountain.MoveTo(_mousePosition);
+			_drawingFountain.IsActive = true;
 			return true;
 		}
 		return false;
@@ -239,7 +357,7 @@ class MainState : GameState
 		if (e.Button == MouseButton.Left)
 		{
 			_isMouseDown = false;
-			_fountain.IsActive = false;
+			_drawingFountain.IsActive = false;
 			return true;
 		}
 		return false;
