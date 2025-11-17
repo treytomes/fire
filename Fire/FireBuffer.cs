@@ -72,8 +72,6 @@ class FireBuffer
 
 	#region Fields
 
-	private readonly int _width;
-	private readonly int _height;
 	private readonly Random _random = new();
 	private readonly byte[,] _data;
 	private readonly RadialColor[] _palette = new RadialColor[PALETTE_SIZE];
@@ -83,17 +81,12 @@ class FireBuffer
 
 	#region Constructors
 
-	/// <summary>
-	/// 
-	/// </summary>
-	/// <param name="width"></param>
-	/// <param name="height"></param>
 	/// <param name="simulationSpeed">Measured in milliseconds between flame updates.</param>
 	public FireBuffer(int width, int height, TimeSpan simulationSpeed)
 	{
 		_flameUpdateTrigger = new(simulationSpeed);
-		_width = width;
-		_height = height;
+		Width = width;
+		Height = height;
 		_data = new byte[height, width];
 		Array.Clear(_data);
 
@@ -111,6 +104,20 @@ class FireBuffer
 
 	#region Properties
 
+	public byte this[int y, int x]
+	{
+		get
+		{
+			return _data[y, x];
+		}
+		set
+		{
+			_data[y, x] = value;
+		}
+	}
+
+	public int Width { get; }
+	public int Height { get; }
 	public float Factor0 { get; set; } = 32f;
 	public float Factor1 { get; set; } = 129f;
 
@@ -134,9 +141,9 @@ class FireBuffer
 	public void Update(GameTime gameTime)
 	{
 		// Randomize the bottom row of the fire buffer.
-		for (var x = 0; x < _width; x++)
+		for (var x = 0; x < Width; x++)
 		{
-			_data[_height - 1, x] = (byte)(Math.Abs(32768 + _random.Next()) % _palette.Length);
+			_data[Height - 1, x] = (byte)(Math.Abs(32768 + _random.Next()) % _palette.Length);
 		}
 
 		// Note: Now that we're drawing with the particle fountain, we can simulate this at full speed.
@@ -148,20 +155,36 @@ class FireBuffer
 		_flameUpdateTrigger.Reset();
 
 		// Do the fire calculations for every pixel, from top to bottom.
-		for (var y = 0; y < _height - 1; y++)
+		for (var y = 0; y < Height - 1; y++)
 		{
-			for (var x = 0; x < _width; x++)
+			for (var x = 0; x < Width; x++)
 			{
-				var southWest = _data[(y + 1) % _height, (x - 1 + _width) % _width];
-				var south = _data[(y + 1) % _height, x % _width];
-				var southEast = _data[(y + 1) % _height, (x + 1) % _width];
-				var southSouth = _data[(y + 2) % _height, x % _width];
+				var southWest = _data[(y + 1) % Height, (x - 1 + Width) % Width];
+				var south = _data[(y + 1) % Height, x % Width];
+				var southEast = _data[(y + 1) % Height, (x + 1) % Width];
+				var southSouth = _data[(y + 2) % Height, x % Width];
 				_data[y, x] = (byte)((southWest + south + southEast + southSouth) * Factor0 / Factor1);
 			}
 		}
 	}
 
 	public void SetEmber(int sx, int sy, int size)
+	{
+		var brush = new NoisyCircleFireBrush();
+		brush.Draw(this, sx, sy, size);
+	}
+
+	#endregion
+}
+
+interface IFireBrush
+{
+	void Draw(FireBuffer buffer, int sx, int sy, int size);
+}
+
+class NoisyCircleFireBrush
+{
+	public void Draw(FireBuffer buffer, int sx, int sy, int size)
 	{
 		var sizeSq = size * size;
 		for (var dy = -size; dy <= size; dy++)
@@ -170,17 +193,15 @@ class FireBuffer
 			{
 				var x = sx + dx;
 				var y = sy + dy;
-				if (0 <= x && x < _width && 0 <= y && y < _height)
+				if (0 <= x && x < buffer.Width && 0 <= y && y < buffer.Height)
 				{
 					if (dx * dx + dy * dy < sizeSq)
 					{
-						var color = (byte)(Math.Abs(32768 + _random.Next()) % _palette.Length);
-						_data[y, x] = color;
+						var color = (byte)(Math.Abs(32768 + Random.Shared.Next()) % 256);
+						buffer[y, x] = color;
 					}
 				}
 			}
 		}
 	}
-
-	#endregion
 }
