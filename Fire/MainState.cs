@@ -15,6 +15,7 @@ class ConsumableTile
 {
 	#region Constants
 
+	private const int DEFAULT_RENDER_DELAY_MS = 0;
 	private const int DEFAULT_CONSUMPTION_DELAY_MS = 1000;
 	private const int DEFAULT_CONSUMPTION_RATE_MS = 500;
 
@@ -22,9 +23,11 @@ class ConsumableTile
 
 	#region Fields
 
+	private readonly RadialColor _fgColor;
 	private readonly TimeSpan _consumptionRate;
 	private TimeSpan _elapsedConsumption = TimeSpan.Zero;
 	private TimeSpan _consumptionDelay;
+	private TimeSpan _renderDelay;
 	private int _consumptionOffset = 0;
 	private readonly Vector2 _position;
 	private readonly int _tileIndex;
@@ -33,20 +36,24 @@ class ConsumableTile
 
 	#region Constructors
 
-	public ConsumableTile(int tileIndex, Vector2 position, TimeSpan? consumptionDelay = null, TimeSpan? consumptionRate = null)
+	public ConsumableTile(int tileIndex, Vector2 position, RadialColor fgColor, TimeSpan? consumptionDelay = null, TimeSpan? consumptionRate = null, TimeSpan? renderDelay = null)
 	{
+		_fgColor = fgColor;
 		_tileIndex = tileIndex;
 		_position = position;
 		_consumptionDelay = consumptionDelay ?? TimeSpan.FromMilliseconds(DEFAULT_CONSUMPTION_DELAY_MS);
 		_consumptionRate = consumptionRate ?? TimeSpan.FromMilliseconds(DEFAULT_CONSUMPTION_RATE_MS);
+		_renderDelay = renderDelay ?? TimeSpan.FromMilliseconds(DEFAULT_RENDER_DELAY_MS);
 	}
 
 	#endregion
 
 	#region Methods
 
-	public void Render(IRenderingContext rc, GlyphSet<Bitmap> tiles, RadialColor? fgColor = null, RadialColor? bgColor = null)
+	public void Render(IRenderingContext rc, GlyphSet<Bitmap> tiles)
 	{
+		if (_renderDelay > TimeSpan.Zero) return;
+
 		var x = (int)_position.X;
 		var y = (int)_position.Y;
 		var tile = tiles[_tileIndex];
@@ -75,17 +82,7 @@ class ConsumableTile
 				var value = tile.GetPixel(dx, dy);
 				if (value)
 				{
-					if (fgColor.HasValue)
-					{
-						rc.SetPixel(x + dx, y + dy, fgColor.Value.Index);
-					}
-				}
-				else
-				{
-					if (bgColor.HasValue)
-					{
-						rc.SetPixel(x + dx, y + dy, bgColor.Value.Index);
-					}
+					rc.SetPixel(x + dx, y + dy, _fgColor.Index);
 				}
 			}
 		}
@@ -94,6 +91,9 @@ class ConsumableTile
 	public void Update(GameTime gameTime, GlyphSet<Bitmap> tiles, ParticleFountain fountain)
 	{
 		if (tiles == null) return;
+
+		_renderDelay = _renderDelay - gameTime.ElapsedTime;
+		if (_renderDelay > TimeSpan.Zero) return;
 
 		_consumptionDelay = _consumptionDelay - gameTime.ElapsedTime;
 		if (_consumptionDelay > TimeSpan.Zero)
@@ -147,6 +147,60 @@ class ConsumableTile
 	#endregion
 }
 
+class ConsumableTileSet
+{
+	#region Fields
+
+	private readonly List<ConsumableTile> _tiles = new();
+	private readonly ParticleFountain _fountain;
+
+	#endregion
+
+	#region Constructors
+
+	public ConsumableTileSet(ParticleFountainFactory fountainFactory)
+	{
+		_fountain = fountainFactory.CreateTileBurningFountain();
+	}
+
+	#endregion
+
+	#region Methods
+
+	public void Render(IRenderingContext rc, GlyphSet<Bitmap> tiles, FireBuffer fire)
+	{
+		_fountain.Render(fire);
+		foreach (var tile in _tiles)
+		{
+			tile.Render(rc, tiles);
+		}
+	}
+
+	public void Update(GameTime gameTime, GlyphSet<Bitmap> tiles)
+	{
+		_fountain.Update(gameTime);
+		foreach (var tile in _tiles)
+		{
+			tile.Update(gameTime, tiles, _fountain);
+		}
+	}
+
+	public void WriteString(string text, Vector2 position, RadialColor fgColor, TimeSpan renderDelay)
+	{
+		var x = (int)position.X;
+		var y = (int)position.Y;
+
+		var totalDelay = renderDelay;
+		for (var i = 0; i < text.Length; i++)
+		{
+			_tiles.Add(new ConsumableTile(text[i], new Vector2(x + i * 8, y), fgColor, renderDelay: totalDelay));
+			totalDelay += renderDelay;
+		}
+	}
+
+	#endregion
+}
+
 /// <summary>
 /// Arrow keys can change the fire parameters.  Mouse wheel changes the pen size.  Left click to draw.
 /// 
@@ -169,11 +223,11 @@ class MainState : GameState
 	private int _penSize = 1;
 
 	private readonly ParticleFountain _drawingFountain;
-	private readonly ParticleFountain _tileConsumptionFountain;
+	// private readonly ParticleFountain _tileConsumptionFountain;
 
 	private GlyphSet<Bitmap>? _tiles = null;
 	private Font? _font = null;
-	private ConsumableTile _tile = new(65, new Vector2(150, 150));
+	private ConsumableTileSet _consumables = new(new ParticleFountainFactory());
 
 	#endregion
 
@@ -191,7 +245,7 @@ class MainState : GameState
 
 		var fountainFactory = new ParticleFountainFactory();
 		_drawingFountain = fountainFactory.CreateDrawingFountain();
-		_tileConsumptionFountain = fountainFactory.CreateTileBurningFountain();
+		_consumables.WriteString("Hello, world! :-D", new Vector2(100, 100), RadialColor.White, TimeSpan.FromMilliseconds(100));
 	}
 
 	#endregion
@@ -245,15 +299,13 @@ class MainState : GameState
 	{
 		RC.Clear();
 		_drawingFountain.Render(_fire);
-		_tileConsumptionFountain.Render(_fire);
 		_fire.Render(RC);
-
-		_font?.WriteString(RC, "Hello!", new Vector2(100, 100), RadialColor.White);
 
 		if (_tiles != null)
 		{
-			_tile.Render(RC, _tiles, RadialColor.White);
+			_consumables.Render(RC, _tiles, _fire);
 		}
+
 
 		base.Render(gameTime);
 	}
@@ -265,11 +317,10 @@ class MainState : GameState
 	public override void Update(GameTime gameTime)
 	{
 		_drawingFountain.Update(gameTime);
-		_tileConsumptionFountain.Update(gameTime);
 		_fire.Update(gameTime);
 		if (_tiles != null)
 		{
-			_tile.Update(gameTime, _tiles, _tileConsumptionFountain);
+			_consumables.Update(gameTime, _tiles);
 		}
 		base.Update(gameTime);
 	}
