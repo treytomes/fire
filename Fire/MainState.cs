@@ -136,20 +136,20 @@ class MainState : GameState
 		switch (e.Key)
 		{
 			case Keys.Left:
-				_fire.Factor0--;
-				Console.WriteLine($"_fire.Factor0: {_fire.Factor0}");
+				_fire.Breadth--;
+				Console.WriteLine($"_fire.Breadth: {_fire.Breadth}");
 				break;
 			case Keys.Right:
-				_fire.Factor0++;
-				Console.WriteLine($"_fire.Factor0: {_fire.Factor0}");
+				_fire.Breadth++;
+				Console.WriteLine($"_fire.Breadth: {_fire.Breadth}");
 				break;
 			case Keys.Up:
-				_fire.Factor1--;
-				Console.WriteLine($"_fire.Factor1: {_fire.Factor1}");
+				_fire.Depth--;
+				Console.WriteLine($"_fire.Depth: {_fire.Depth}");
 				break;
 			case Keys.Down:
-				_fire.Factor1++;
-				Console.WriteLine($"_fire.Factor1: {_fire.Factor1}");
+				_fire.Depth++;
+				Console.WriteLine($"_fire.Depth: {_fire.Depth}");
 				break;
 		}
 		return base.KeyUp(e);

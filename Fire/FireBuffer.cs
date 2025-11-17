@@ -18,6 +18,8 @@ class FireBuffer
 
 	// Note: Turns out there's no really good reason to use bytes here.  Floats work just as well.
 	private readonly float[,] _data;
+	private int _breadth = 1;
+	private int _depth = 1;
 
 	private readonly RadialColor[] _palette = new RadialColor[PALETTE_SIZE];
 	private readonly EventTrigger _flameUpdateTrigger;
@@ -57,6 +59,8 @@ class FireBuffer
 		}
 		set
 		{
+			if (value < 0) value = 0;
+			if (value > 1.0f) value = 1.0f;
 			_data[y, x] = value;
 		}
 	}
@@ -67,6 +71,33 @@ class FireBuffer
 	// Note: Floating-point fire was getting to big.  Tweaking these numbers got it back under control.
 	public float Factor0 { get; set; } = 31f;
 	public float Factor1 { get; set; } = 130f;
+
+	// Note: I played with modifying the size of the area being summed up, but I don't like the results yet.
+	public int Breadth
+	{
+		get
+		{
+			return _breadth;
+		}
+		set
+		{
+			if (value < 0) value = 0;
+			_breadth = value;
+		}
+	}
+
+	public int Depth
+	{
+		get
+		{
+			return _depth;
+		}
+		set
+		{
+			if (value < 0) value = 0;
+			_depth = value;
+		}
+	}
 
 	#endregion
 
@@ -107,11 +138,13 @@ class FireBuffer
 		{
 			for (var x = 0; x < Width; x++)
 			{
-				var southWest = _data[(y + 1) % Height, (x - 1 + Width) % Width];
-				var south = _data[(y + 1) % Height, x % Width];
-				var southEast = _data[(y + 1) % Height, (x + 1) % Width];
-				var southSouth = _data[(y + 2) % Height, x % Width];
-				_data[y, x] = (southWest + south + southEast + southSouth) * Factor0 / Factor1;
+				var horizontalSum = Enumerable.Range(x - Breadth, x + Breadth - (x - Breadth) + 1)
+					.Sum(h => _data[(y + 1) % Height, (h + Width) % Width]);
+
+				var verticalSum = Enumerable.Range(y + 1 + Depth, Depth)
+					.Sum(v => _data[v % Height, x % Width]);
+
+				this[y, x] = (horizontalSum + verticalSum) * Factor0 / Factor1;
 			}
 		}
 	}
