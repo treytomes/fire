@@ -30,6 +30,19 @@ class ParticleFountain
 	public bool IsActive { get; set; } = false;
 	public bool IsVisible { get; set; } = true;
 
+	public float Scale
+	{
+		get
+		{
+			return _props.Scale;
+		}
+		set
+		{
+			if (value < 0) value = 0;
+			_props.Scale = value;
+		}
+	}
+
 	#endregion
 
 	#region Methods

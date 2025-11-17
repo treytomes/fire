@@ -218,15 +218,9 @@ class MainState : GameState
 
 	private bool _isMouseDown = false;
 	private Vector2 _mousePosition = Vector2.Zero;
-
-	// Note: Just noticed that this doesn't do anything anymore.  We'll come back to it.
-	private int _penSize = 1;
-
 	private readonly ParticleFountain _drawingFountain;
-	// private readonly ParticleFountain _tileConsumptionFountain;
 
 	private GlyphSet<Bitmap>? _tiles = null;
-	private Font? _font = null;
 	private ConsumableTileSet _consumables = new(new ParticleFountainFactory());
 
 	#endregion
@@ -262,7 +256,6 @@ class MainState : GameState
 		var image = Resources.Load<Image>("oem437_8.png");
 		var bmp = new Bitmap(image);
 		_tiles = new GlyphSet<Bitmap>(bmp, 8, 8);
-		_font = new Font(_tiles);
 	}
 
 	/// <summary>
@@ -270,8 +263,6 @@ class MainState : GameState
 	/// </summary>
 	public override void Unload()
 	{
-		_font = null;
-
 		base.Unload();
 	}
 
@@ -379,10 +370,10 @@ class MainState : GameState
 
 	public override bool MouseWheel(MouseWheelEventArgs e)
 	{
-		_penSize += (int)e.OffsetY;
-		if (_penSize < 1)
+		_drawingFountain.Scale += (int)e.OffsetY;
+		if (_drawingFountain.Scale < 1)
 		{
-			_penSize = 1;
+			_drawingFountain.Scale = 1;
 		}
 		return base.MouseWheel(e);
 	}
