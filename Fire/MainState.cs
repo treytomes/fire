@@ -13,12 +13,33 @@ namespace Fire;
 
 class ConsumableTile
 {
+	#region Constants
+
+	private const int DEFAULT_CONSUMPTION_DELAY_MS = 1000;
+	private const int DEFAULT_CONSUMPTION_RATE_MS = 500;
+
+	#endregion
+
 	#region Fields
 
-	private TimeSpan _consumptionRate = TimeSpan.FromMilliseconds(300);
+	private readonly TimeSpan _consumptionRate;
 	private TimeSpan _elapsedConsumption = TimeSpan.Zero;
+	private TimeSpan _consumptionDelay;
 	private int _consumptionOffset = 0;
-	private Vector2 _tilePosition = new Vector2(150, 150);
+	private readonly Vector2 _position;
+	private readonly int _tileIndex;
+
+	#endregion
+
+	#region Constructors
+
+	public ConsumableTile(int tileIndex, Vector2 position, TimeSpan? consumptionDelay = null, TimeSpan? consumptionRate = null)
+	{
+		_tileIndex = tileIndex;
+		_position = position;
+		_consumptionDelay = consumptionDelay ?? TimeSpan.FromMilliseconds(DEFAULT_CONSUMPTION_DELAY_MS);
+		_consumptionRate = consumptionRate ?? TimeSpan.FromMilliseconds(DEFAULT_CONSUMPTION_RATE_MS);
+	}
 
 	#endregion
 
@@ -26,9 +47,9 @@ class ConsumableTile
 
 	public void Render(IRenderingContext rc, GlyphSet<Bitmap> tiles, RadialColor? fgColor = null, RadialColor? bgColor = null)
 	{
-		var x = (int)_tilePosition.X;
-		var y = (int)_tilePosition.Y;
-		var tile = tiles[65];
+		var x = (int)_position.X;
+		var y = (int)_position.Y;
+		var tile = tiles[_tileIndex];
 		if (tile == null) return;
 
 		for (var dy = tile.Height - 1; dy >= _consumptionOffset; dy--)
@@ -74,6 +95,13 @@ class ConsumableTile
 	{
 		if (tiles == null) return;
 
+		_consumptionDelay = _consumptionDelay - gameTime.ElapsedTime;
+		if (_consumptionDelay > TimeSpan.Zero)
+		{
+			// Don't begin consuming the tile until the delay has elapsed.
+			return;
+		}
+
 		if (_consumptionOffset == tiles.TileHeight)
 		{
 			// Tile consumption is complete.
@@ -99,9 +127,9 @@ class ConsumableTile
 
 	private void ConsumeTileRow(GlyphSet<Bitmap> tiles, ParticleFountain fountain)
 	{
-		var x = (int)_tilePosition.X;
-		var y = (int)_tilePosition.Y;
-		var tile = tiles?[65];
+		var x = (int)_position.X;
+		var y = (int)_position.Y;
+		var tile = tiles?[_tileIndex];
 		if (tile == null) return;
 
 		var dy = _consumptionOffset;
@@ -145,7 +173,7 @@ class MainState : GameState
 
 	private GlyphSet<Bitmap>? _tiles = null;
 	private Font? _font = null;
-	private ConsumableTile _tile = new();
+	private ConsumableTile _tile = new(65, new Vector2(150, 150));
 
 	#endregion
 
