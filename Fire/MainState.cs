@@ -1,11 +1,14 @@
+using Fire.Brushes;
+using RetroTK;
 using RetroTK.Gfx;
 using RetroTK.Services;
 using RetroTK.States;
-using OpenTK.Windowing.Common;
-using RetroTK;
-using OpenTK.Windowing.GraphicsLibraryFramework;
 using OpenTK.Mathematics;
-using Fire.Brushes;
+using OpenTK.Windowing.Common;
+
+using Keys = OpenTK.Windowing.GraphicsLibraryFramework.Keys;
+using MouseButton = OpenTK.Windowing.GraphicsLibraryFramework.MouseButton;
+using System.Runtime.Intrinsics;
 
 namespace Fire;
 
@@ -42,6 +45,8 @@ class MainState : GameState
 		Noise = 0.5f,
 	});
 
+	private Font? _font = null;
+
 	#endregion
 
 	#region Constructors
@@ -67,6 +72,11 @@ class MainState : GameState
 	public override void Load()
 	{
 		base.Load();
+
+		var image = Resources.Load<Image>("oem437_8.png");
+		var bmp = new Bitmap(image);
+		var tiles = new GlyphSet<Bitmap>(bmp, 8, 8);
+		_font = new Font(tiles);
 	}
 
 	/// <summary>
@@ -74,6 +84,8 @@ class MainState : GameState
 	/// </summary>
 	public override void Unload()
 	{
+		_font = null;
+
 		base.Unload();
 	}
 
@@ -102,6 +114,8 @@ class MainState : GameState
 		RC.Clear();
 		_fountain.Render(_fire);
 		_fire.Render(RC);
+
+		_font?.WriteString(RC, "Hello!", new Vector2(100, 100), RadialColor.White);
 		base.Render(gameTime);
 	}
 

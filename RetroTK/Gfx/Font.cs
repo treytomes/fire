@@ -2,7 +2,7 @@ using OpenTK.Mathematics;
 
 namespace RetroTK.Gfx;
 
-class Font
+public class Font
 {
 	#region Fields
 
