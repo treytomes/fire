@@ -29,10 +29,10 @@ class ParticleFountainFactory
 	{
 		return new(position ?? Vector2.Zero, new()
 		{
-			SpawnRate = TimeSpan.FromMilliseconds(50),
+			SpawnRate = TimeSpan.FromMilliseconds(10),
 			Velocity = new Vector2(0, 2f),
 			Acceleration = new Vector2(0, 8f),
-			LifeSpan = TimeSpan.FromSeconds(5),
+			LifeSpan = TimeSpan.FromSeconds(7),
 			Scale = 1f,
 			Brush = new BlobbyCircleFireBrush()
 			{
