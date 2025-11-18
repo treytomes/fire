@@ -147,34 +147,27 @@ class MainState : GameState
 		// The smoother scale has less of an effect as the other numbers increase.
 		// The banding effect is interesting.
 
+		var delta = e.Key.GetAxis(Keys.A, Keys.D);
+		if (delta != 0)
+		{
+			_fire.SmoothingScale += delta * 0.001f;
+			Console.WriteLine($"_fire.SmoothingScale: {_fire.SmoothingScale}");
+		}
+		delta = e.Key.GetAxis(Keys.Left, Keys.Right);
+		if (delta != 0)
+		{
+			_fire.Breadth += (int)delta;
+			Console.WriteLine($"_fire.Breadth: {_fire.Breadth}");
+		}
+		delta = e.Key.GetAxis(Keys.Down, Keys.Up);
+		if (delta != 0)
+		{
+			_fire.Depth += (int)delta;
+			Console.WriteLine($"_fire.Depth: {_fire.Depth}");
+		}
+
 		switch (e.Key)
 		{
-			case Keys.A:
-				_fire.SmoothingScale -= 0.001f;
-				Console.WriteLine($"_fire.SmoothingScale: {_fire.SmoothingScale}");
-				break;
-			case Keys.D:
-				_fire.SmoothingScale += 0.001f;
-				Console.WriteLine($"_fire.SmoothingScale: {_fire.SmoothingScale}");
-				break;
-
-			case Keys.Left:
-				_fire.Breadth--;
-				Console.WriteLine($"_fire.Breadth: {_fire.Breadth}");
-				break;
-			case Keys.Right:
-				_fire.Breadth++;
-				Console.WriteLine($"_fire.Breadth: {_fire.Breadth}");
-				break;
-			case Keys.Up:
-				_fire.Depth--;
-				Console.WriteLine($"_fire.Depth: {_fire.Depth}");
-				break;
-			case Keys.Down:
-				_fire.Depth++;
-				Console.WriteLine($"_fire.Depth: {_fire.Depth}");
-				break;
-
 			case Keys.Space:
 				_consumables.WriteString("Hello, world! :-D", new Vector2(100, 100), RadialColor.White, TimeSpan.FromMilliseconds(100));
 				break;
