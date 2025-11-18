@@ -117,12 +117,6 @@ class FireBuffer
 
 	public void Update(GameTime gameTime)
 	{
-		// Randomize the bottom row of the fire buffer.
-		for (var x = 0; x < Width; x++)
-		{
-			GetBackBuffer()[Height - 1, x] = Random.Shared.NextSingle();
-		}
-
 		// Note: Now that we're drawing with the particle fountain, we can simulate this at full speed.
 		_flameUpdateTrigger.Update(gameTime);
 		if (!_flameUpdateTrigger.IsTriggered)
@@ -134,10 +128,16 @@ class FireBuffer
 		var activeBuffer = GetActiveBuffer();
 		var backBuffer = GetBackBuffer();
 
-		// Do the fire calculations for every pixel, from top to bottom.
-		for (var y = 0; y < Height - 1; y++)
+		// Randomize the bottom row of the fire buffer.
+		for (var x = 0; x < Width; x++)
 		{
-			for (var x = 0; x < Width; x++)
+			backBuffer[Height - 1, x] = Random.Shared.NextSingle();
+		}
+
+		// Do the fire calculations for every pixel.
+		// Note: Since the buffer isn't reading and writing from itself (because of backbuffering), we can run each pixel in parallel.
+		Parallel.For(0, Height - 1, y =>
+			Parallel.For(0, Width, x =>
 			{
 				var horizontalSum = Enumerable.Range(x - Breadth, x + Breadth - (x - Breadth) + 1)
 					.Sum(h => activeBuffer[(y + 1) % Height, (h + Width) % Width]);
@@ -146,8 +146,7 @@ class FireBuffer
 					.Sum(v => activeBuffer[v % Height, x % Width]);
 
 				backBuffer[y, x] = (horizontalSum + verticalSum) * SmoothingScale;
-			}
-		}
+			}));
 
 		Flip();
 	}
