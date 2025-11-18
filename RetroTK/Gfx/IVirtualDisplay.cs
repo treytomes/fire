@@ -27,7 +27,7 @@ interface IVirtualDisplay : IDisposable
 	/// <summary>  
 	/// Gets the color palette used by the rendering context.  
 	/// </summary>  
-	public Palette Palette { get; }
+	public RadialPalette Palette { get; }
 
 	/// <summary>  
 	/// Convert actual screen coordinates to virtual coordinates.  

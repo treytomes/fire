@@ -1,6 +1,7 @@
 {
 	"cSpell.words": [
 		"appsettings",
+		"Blobby",
 		"Bresenham's",
 		"Cloneable",
 		"Croppable",
@@ -14,7 +15,8 @@
 		"relu",
 		"Roguelike",
 		"SSBO",
-		"underpopulation"
+		"underpopulation",
+		"WASD"
 	],
 	"editor.tabSize": 4,
 	"editor.detectIndentation": false,

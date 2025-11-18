@@ -119,9 +119,9 @@ public class Bitmap : IImage<Bitmap, bool>
 
 	#region Methods
 
-	public void Render(IRenderingContext rc, Vector2 position, RadialColor fgColor, RadialColor bgColor)
+	public void Render(IRenderingContext rc, Vector2 position, RadialColor fgColor, RadialColor? bgColor = null)
 	{
-		Render(rc, position, fgColor.Index, bgColor.Index);
+		Render(rc, position, fgColor.Index, bgColor?.Index ?? 255);
 	}
 
 	public void Render(IRenderingContext rc, Vector2 position, byte fgColor, byte bgColor)

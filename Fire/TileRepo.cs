@@ -28,9 +28,9 @@ class TileRepo : ITileRepo
 		var bmp = new Bitmap(image);
 		var tiles = new GlyphSet<Bitmap>(bmp, 8, 8);
 
-		_tiles[GRASS_ID] = new StaticTile(GRASS_ID, new BitmapRef(tiles[176], Palette.GetIndex(0, 4, 0), Palette.GetIndex(0, 2, 0)));
-		_tiles[DIRT_ID] = new StaticTile(DIRT_ID, new BitmapRef(tiles[176], Palette.GetIndex(1, 2, 0), Palette.GetIndex(1, 1, 0)));
-		_tiles[ROCK_ID] = new StaticTile(ROCK_ID, new BitmapRef(tiles[178], Palette.GetIndex(3, 3, 3), Palette.GetIndex(1, 1, 1)));
+		_tiles[GRASS_ID] = new StaticTile(GRASS_ID, new BitmapRef(tiles[176], RadialPalette.GetIndex(0, 4, 0), RadialPalette.GetIndex(0, 2, 0)));
+		_tiles[DIRT_ID] = new StaticTile(DIRT_ID, new BitmapRef(tiles[176], RadialPalette.GetIndex(1, 2, 0), RadialPalette.GetIndex(1, 1, 0)));
+		_tiles[ROCK_ID] = new StaticTile(ROCK_ID, new BitmapRef(tiles[178], RadialPalette.GetIndex(3, 3, 3), RadialPalette.GetIndex(1, 1, 1)));
 	}
 
 	public ITile Get(int id)

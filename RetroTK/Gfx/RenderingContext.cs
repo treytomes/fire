@@ -65,7 +65,7 @@ class RenderingContext : IRenderingContext
 	/// <summary>  
 	/// Gets the color palette used by the rendering context.  
 	/// </summary>  
-	public Palette Palette => _display.Palette;
+	public RadialPalette Palette => _display.Palette;
 
 	#endregion
 

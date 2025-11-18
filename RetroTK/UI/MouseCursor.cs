@@ -33,7 +33,7 @@ class MouseCursor : IGameComponent
 	{
 		_image = _resources.Load<Image>("mouse_cursor.png");
 		_image.Recolor(0, 255);
-		_image.Recolor(129, Palette.GetIndex(1, 1, 1));
+		_image.Recolor(129, RadialPalette.GetIndex(1, 1, 1));
 	}
 
 	public void Unload()

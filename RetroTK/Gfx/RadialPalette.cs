@@ -5,7 +5,7 @@ namespace RetroTK.Gfx;
 /// <summary>
 /// Generate a palette with 6 increments each of red, green, and blue.
 /// </summary>
-public class Palette : IReadOnlyList<Color>, IDisposable
+public class RadialPalette : IReadOnlyList<Color>, IDisposable
 {
 	#region Constants
 
@@ -23,7 +23,7 @@ public class Palette : IReadOnlyList<Color>, IDisposable
 
 	#region Constructors
 
-	public Palette()
+	public RadialPalette()
 	{
 		// Generate the colors.
 		const int BITS = 6;
@@ -125,7 +125,7 @@ public class Palette : IReadOnlyList<Color>, IDisposable
 		}
 	}
 
-	~Palette()
+	~RadialPalette()
 	{
 		// Do not change this code. Put cleanup code in 'Dispose(bool disposing)' method
 		Dispose(disposing: false);
