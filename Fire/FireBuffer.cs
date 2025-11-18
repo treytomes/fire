@@ -135,17 +135,24 @@ class FireBuffer
 		}
 
 		// Do the fire calculations for every pixel.
-		// Note: Since the buffer isn't reading and writing from itself (because of backbuffering), we can run each pixel in parallel.
+		// Note: Since the buffer isn't reading and writing from itself (because of back-buffering), we can run each pixel in parallel.
 		Parallel.For(0, Height - 1, y =>
 			Parallel.For(0, Width, x =>
 			{
+				// Note: In one way the math is neater, but giving the horizontal access more influence is causing banding.
+				// Increase the smoothing scale by about 50% to see good screen coverage.
+				// var sum = Enumerable.Range(x - Breadth, x + Breadth - (x - Breadth) + 1)
+				// 	.Sum(h => Enumerable.Range(y + Depth, Depth)
+				// 		.Sum(v => activeBuffer[v % Height, (h + Width) % Width])
+				// 	);
+
 				var horizontalSum = Enumerable.Range(x - Breadth, x + Breadth - (x - Breadth) + 1)
 					.Sum(h => activeBuffer[(y + 1) % Height, (h + Width) % Width]);
-
 				var verticalSum = Enumerable.Range(y + 1 + Depth, Depth)
 					.Sum(v => activeBuffer[v % Height, x % Width]);
+				var sum = horizontalSum + verticalSum;
 
-				backBuffer[y, x] = (horizontalSum + verticalSum) * SmoothingScale;
+				backBuffer[y, x] = Math.Min(1.0f, sum * SmoothingScale);
 			}));
 
 		Flip();
